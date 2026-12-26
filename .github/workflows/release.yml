@@ -25,9 +25,9 @@ jobs:
           cache: pnpm
           cache-dependency-path: web-panel/pnpm-lock.yaml
 
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 8.0.x
+      - uses: nuget/setup-nuget@v2
+
+      - uses: microsoft/setup-msbuild@v2
 
       - name: Build Web Panel
         working-directory: web-panel
@@ -35,11 +35,14 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm build
 
-      - name: Publish WandEnhancer
-        run: dotnet publish WandEnhancer/WandEnhancer.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o ./output
+      - name: Restore NuGet Packages
+        run: nuget restore
+
+      - name: Build WandEnhancer
+        run: msbuild WandEnhancer/WandEnhancer.csproj /p:Configuration=Release /p:Platform="Any CPU"
 
       - name: Upload Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: WandEnhancer-win-x64
-          path: ./output/**
+          name: WandEnhancer-Release
+          path: WandEnhancer/bin/Release/**
