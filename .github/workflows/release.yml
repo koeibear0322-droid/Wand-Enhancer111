@@ -25,8 +25,6 @@ jobs:
           cache: pnpm
           cache-dependency-path: web-panel/pnpm-lock.yaml
 
-      - uses: nuget/setup-nuget@v2
-
       - uses: microsoft/setup-msbuild@v2
 
       - name: Build Web Panel
@@ -35,11 +33,10 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm build
 
-      - name: Restore NuGet Packages
-        run: nuget restore
-
-      - name: Build WandEnhancer
-        run: msbuild WandEnhancer/WandEnhancer.csproj /p:Configuration=Release /p:Platform="Any CPU"
+      - name: Restore and Build Solution
+        run: |
+          msbuild Wand-Enhancer.sln /m /t:Restore /p:RestorePackagesConfig=true
+          msbuild Wand-Enhancer.sln /m /p:Configuration=Release /p:Platform="Any CPU" /t:Build
 
       - name: Upload Artifacts
         uses: actions/upload-artifact@v4
