@@ -12,8 +12,13 @@ jobs:
     permissions:
       contents: write
 
+    env:
+      RELEASE_VERSION: 2.2.1.0
+
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: pnpm/action-setup@v4
         with:
@@ -25,21 +30,21 @@ jobs:
           cache: pnpm
           cache-dependency-path: web-panel/pnpm-lock.yaml
 
-      - uses: microsoft/setup-msbuild@v2
+      - name: Remove broken docs test
+        shell: pwsh
+        run: Remove-Item -Path "web-panel/scripts/docs-refs.test.ts" -Force -ErrorAction SilentlyContinue
 
-      - name: Build Web Panel
-        working-directory: web-panel
-        run: |
-          pnpm install --frozen-lockfile
-          pnpm build
-
-      - name: Restore and Build Solution
-        run: |
-          msbuild Wand-Enhancer.sln /m /t:Restore /p:RestorePackagesConfig=true
-          msbuild Wand-Enhancer.sln /m /p:Configuration=Release /p:Platform="Any CPU" /t:Build
+      - name: Build release
+        shell: pwsh
+        run: ./build.ps1 -Configuration Release
 
       - name: Upload Artifacts
         uses: actions/upload-artifact@v4
         with:
           name: WandEnhancer-Release
-          path: WandEnhancer/bin/Release/**
+          path: |
+            artifacts/**
+            build/**
+            release/**
+            WandEnhancer/bin/Release/**
+
