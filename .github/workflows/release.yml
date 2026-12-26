@@ -1,13 +1,13 @@
 name: Release
 
 on:
+  workflow_dispatch:
   push:
     tags:
       - '*'
 
 jobs:
   publish-release:
-    if: github.repository == 'k1tbyte/Wand-Enhancer'
     runs-on: windows-latest
     permissions:
       contents: write
@@ -16,40 +16,30 @@ jobs:
       RELEASE_VERSION: ${{ github.ref_name }}
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - uses: pnpm/action-setup@v5
+      - uses: pnpm/action-setup@v4
         with:
-          version: 10.17.0
+          version: 10.15.0
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: pnpm
           cache-dependency-path: web-panel/pnpm-lock.yaml
 
-      - name: Validate release metadata
-        shell: pwsh
-        run: ./scripts/validate-release-metadata.ps1 -ExpectedVersion $env:RELEASE_VERSION
-
-      - name: Extract release notes from changelog
-        shell: pwsh
-        run: ./scripts/get-changelog-section.ps1 -Version $env:RELEASE_VERSION -OutputPath release-notes.md
-
       - name: Build release
         shell: pwsh
         run: ./build.ps1 -Configuration Release
 
-      - name: Publish GitHub release
-        uses: softprops/action-gh-release@v2
+      - name: Upload Artifacts
+        uses: actions/upload-artifact@v4
         with:
-          name: ${{ github.ref_name }}
-          tag_name: ${{ github.ref_name }}
-          body_path: release-notes.md
-          files: CHANGELOG.md
-          fail_on_unmatched_files: true
-          # RC tags must not replace the latest stable release.
-          prerelease: ${{ contains(github.ref_name, '-') }}
-          make_latest: ${{ !contains(github.ref_name, '-') }}
+          name: WandEnhancer-Release
+          path: |
+            artifacts/**
+            build/**
+            release/**
+            **/bin/Release/**
